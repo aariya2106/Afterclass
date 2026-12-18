@@ -1,5 +1,13 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
+import { Merriweather } from "next/font/google";
 import "./globals.css";
+
+const merriweather = Merriweather({
+  subsets: ["latin"],
+  weight: ["300", "400", "700", "900"],
+  variable: "--font-merriweather",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "AfterClass",
@@ -11,7 +19,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body className={merriweather.className}>{children}</body>
     </html>
   );
 }

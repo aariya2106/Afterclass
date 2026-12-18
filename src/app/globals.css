@@ -1,6 +1,74 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
+
+@theme {
+  /* Deep teal backgrounds */
+  --color-bg-canvas: #102C2A;
+  --color-bg-surface: #163B36;
+  --color-bg-card: #1C4640;
+  --color-bg-olive: #234D43;
+
+  /* Borders */
+  --color-border-subtle: #3B655A;
+
+  /* Text */
+  --color-text-primary: #F4F0DF;
+  --color-text-muted: #B5CBBF;
+  --color-text-dark: #18332F;
+
+  /* Accent palette */
+  --color-accent-lime: #F3EAB9;
+  --color-accent-lime-hover: #E8DFA7;
+  --color-accent-mint: #A9DCC8;
+
+  /* Status */
+  --color-status-red-bg: #4A2929;
+  --color-status-red-text: #E9AAA0;
+
+  /* Typography */
+  --font-merriweather: "Merriweather", Georgia, serif;
+}
+
+:root {
+  color-scheme: dark;
+  background-color: #102C2A;
+  color: #F4F0DF;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
 
 body {
-  margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #102C2A;
+  color: #F4F0DF;
+  font-family: "Merriweather", Georgia, serif;
+}
+
+::selection {
+  background: #A9DCC8;
+  color: #18332F;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid #A9DCC8;
+  outline-offset: 3px;
+}
+
+/* Prevent global focus outlines from overlapping form labels */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
 }
