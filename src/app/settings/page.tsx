@@ -41,7 +41,7 @@ export default async function SettingsPage() {
     "Student";
 
   const educationLevel = profile?.education_level || "high_school";
-  const timezone = profile?.timezone || "Asia/Dhaka";
+  const timezone = profile?.time_zone || "Asia/Dhaka";
   const dailyGoal = profile?.daily_goal_minutes ?? 60;
 
   async function updateAccount(formData: FormData) {
@@ -85,23 +85,37 @@ export default async function SettingsPage() {
       goal > 600 ||
       !newTimezone ||
       newTimezone.length > 100
-    ) return;
+    ) {
+      throw new Error("Invalid study preferences.");
+    }
 
     const client = await createClient();
     const { data: { user: currentUser } } = await client.auth.getUser();
 
     if (!currentUser) redirect("/login");
 
-    await client
+    const { data, error: updateError } = await client
       .from("profiles")
       .update({
         daily_goal_minutes: goal,
-        timezone: newTimezone,
+        time_zone: newTimezone,
       })
-      .eq("user_id", currentUser.id);
+      .eq("user_id", currentUser.id)
+      .select("user_id")
+      .maybeSingle();
+
+    if (updateError) {
+      console.error("Preferences update failed:", updateError);
+      throw new Error("Could not save preferences: " + updateError.message);
+    }
+
+    if (!data) {
+      throw new Error("No profile was updated. Check your profile record and Supabase permissions.");
+    }
 
     revalidatePath("/settings");
     revalidatePath("/dashboard");
+    revalidatePath("/progress");
   }
 
   const today = new Date().toLocaleDateString("en-US", {

@@ -116,6 +116,7 @@ npm run build
 
 AfterClass is an actively developed student project. Features and functionality may evolve as development continues.
 
-## Author
+## Sound Credits
 
-Developed as an independent project exploring full-stack application development, database integration, and AI-powered learning tools.
+- **Timer sound:** Digital Alarm Clock
+- **Source:** Pixabay
