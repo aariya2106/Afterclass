@@ -1,3 +1,5 @@
+import AskAIButton from "@/components/ask-ai-button";
+import TargetGradeEditor from "@/components/target-grade-editor";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -109,12 +111,7 @@ export default async function SubjectWorkspace({
         >
           ← All subjects
         </Link>
-        <Link
-          href={`/ai-helper?subject=${subject.id}`}
-          className="rounded-xl border border-border-subtle px-4 py-2 text-xs font-bold transition hover:border-accent-mint hover:text-accent-mint"
-        >
-          ✧ Ask AI
-        </Link>
+        <AskAIButton subjectId={subject.id} />
       </header>
 
       <main className="mx-auto w-full max-w-[1200px] space-y-8 p-5 sm:p-8">
@@ -133,16 +130,10 @@ export default async function SubjectWorkspace({
               </p>
             </div>
 
-            <div className="rounded-xl border border-border-subtle bg-bg-surface px-5 py-4">
-              <p className="text-[9px] font-bold uppercase tracking-wider text-text-muted">
-                Target grade
-              </p>
-              <p className="mt-1 text-2xl font-bold">
-                {subject.goal_percentage !== null
-                  ? `${Number(subject.goal_percentage)}%`
-                  : "Not set"}
-              </p>
-            </div>
+            <TargetGradeEditor
+              subjectId={subject.id}
+              initialGoal={subject.goal_percentage === null ? null : Number(subject.goal_percentage)}
+            />
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -239,13 +230,17 @@ export default async function SubjectWorkspace({
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <span className="rounded-md bg-bg-surface px-3 py-1.5 text-[10px] font-bold text-text-muted">
-                        {file.processing_status === "completed"
-                          ? "Ready"
-                          : file.processing_status === "failed"
-                            ? "Failed"
-                            : "Pending"}
-                      </span>
+                      {file.processing_status === "completed" && (
+                        <span className="rounded-md bg-bg-surface px-3 py-1.5 text-[10px] font-bold text-text-muted">
+                          Ready
+                        </span>
+                      )}
+
+                      {file.processing_status === "failed" && (
+                        <span className="rounded-md bg-bg-surface px-3 py-1.5 text-[10px] font-bold text-text-muted">
+                          Failed
+                        </span>
+                      )}
 
                       {file.signedUrl && (
                         <a

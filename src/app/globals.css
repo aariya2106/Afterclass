@@ -1,7 +1,7 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 @theme {
-  /* Deep teal backgrounds */
+  /* Deep teal backgrounds (dark mode default) */
   --color-bg-canvas: #102C2A;
   --color-bg-surface: #163B36;
   --color-bg-card: #1C4640;
@@ -30,8 +30,31 @@
 
 :root {
   color-scheme: dark;
-  background-color: #102C2A;
-  color: #F4F0DF;
+  background-color: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+}
+
+/* Light mode palette inspired by warm cream + teal reference */
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --color-bg-canvas: #FFF3B8;
+  --color-bg-surface: #FFF6CA;
+  --color-bg-card: #E6F4F1;
+  --color-bg-olive: #C9E5DF;
+
+  --color-border-subtle: #246E68;
+
+  --color-text-primary: #0E2E2A;
+  --color-text-muted: #2F544E;
+  --color-text-dark: #0E2E2A;
+
+  --color-accent-lime: #1F6F68;
+  --color-accent-lime-hover: #175852;
+  --color-accent-mint: #1A625C;
+
+  --color-status-red-bg: #C9413B;
+  --color-status-red-text: #FFFFFF;
 }
 
 * {
@@ -43,14 +66,15 @@ html {
 }
 
 body {
-  background-color: #102C2A;
-  color: #F4F0DF;
+  background-color: var(--color-bg-canvas);
+  color: var(--color-text-primary);
   font-family: "Merriweather", Georgia, serif;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 ::selection {
-  background: #A9DCC8;
-  color: #18332F;
+  background: var(--color-accent-mint);
+  color: #FFFDF5;
 }
 
 button,
@@ -62,7 +86,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid #A9DCC8;
+  outline: 2px solid var(--color-accent-mint);
   outline-offset: 3px;
 }
 
@@ -71,4 +95,270 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline: none;
+}
+
+/* =========================================================
+   LIGHT MODE COMPONENT REFINEMENTS
+   ========================================================= */
+
+/* Keep solid accent buttons crisp with light text in light mode */
+html[data-theme="light"] .bg-accent-mint.text-text-dark,
+html[data-theme="light"] .bg-accent-lime.text-text-dark {
+  color: #FFFDF5;
+}
+
+/* App navigation sidebar: deep teal with bright mint-blue text & cream active pill */
+html[data-theme="light"] aside.border-r {
+  background-color: #216E69;
+  border-color: #185450;
+  color: #DDF8F6;
+}
+
+html[data-theme="light"] aside.border-r > a,
+html[data-theme="light"] aside.border-r > a span {
+  color: #E6FCFA;
+}
+
+html[data-theme="light"] aside.border-r .border-border-subtle {
+  border-color: rgba(214, 247, 244, 0.25);
+}
+
+html[data-theme="light"] aside.border-r .text-text-muted {
+  color: #B8EDE9;
+}
+
+html[data-theme="light"] aside.border-r .text-text-primary {
+  color: #E6FCFA;
+}
+
+html[data-theme="light"] aside.border-r nav a {
+  color: #D6F7F4;
+}
+
+html[data-theme="light"] aside.border-r nav a:hover {
+  background-color: rgba(214, 247, 244, 0.16);
+  color: #FFFFFF;
+}
+
+/* Active nav item pill */
+html[data-theme="light"] aside.border-r nav a.text-accent-mint {
+  background-color: #FFF3B8;
+  border-color: #FFF3B8;
+  color: #0E2E2A;
+}
+
+html[data-theme="light"] aside.border-r nav a.text-accent-mint svg {
+  color: #0E2E2A;
+}
+
+/* Sidebar account card */
+html[data-theme="light"] aside.border-r .bg-bg-olive {
+  background-color: rgba(14, 46, 42, 0.24);
+}
+
+html[data-theme="light"] aside.border-r .bg-bg-olive:hover {
+  background-color: rgba(14, 46, 42, 0.36);
+}
+
+html[data-theme="light"] aside.border-r .bg-accent-mint {
+  background-color: #D6F7F4;
+  color: #0E2E2A;
+}
+
+html[data-theme="light"] aside.border-r .text-accent-lime {
+  color: #D6F7F4;
+}
+
+/* Dashboard hero banner: rich teal with warm cream headline & button */
+html[data-theme="light"] .theme-hero-banner {
+  background-color: #216E69;
+  border: 2px solid #0E2E2A;
+  box-shadow: 6px 6px 0 #0E2E2A;
+  color: #FFF3B8;
+}
+
+html[data-theme="light"] .theme-hero-banner .text-text-dark\/70,
+html[data-theme="light"] .theme-hero-banner .text-text-dark\/80 {
+  color: #E6F8F6;
+}
+
+html[data-theme="light"] .theme-hero-banner .border-text-dark\/5 {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="light"] .theme-hero-banner a {
+  background-color: #FFF3B8;
+  border: 2px solid #0E2E2A;
+  box-shadow: 3px 3px 0 #0E2E2A;
+  color: #0E2E2A;
+}
+
+html[data-theme="light"] .theme-hero-banner a:hover {
+  background-color: #FFF8D1;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #0E2E2A;
+}
+
+/* Dashboard reminder card: medium sage-mint matching reference */
+html[data-theme="light"] .theme-reminder-card {
+  background-color: #6BB3A7;
+  border: 2px solid #0E2E2A;
+  box-shadow: 6px 6px 0 #0E2E2A;
+  color: #0E2E2A;
+}
+
+html[data-theme="light"] .theme-reminder-card .text-accent-lime {
+  color: #0E2E2A;
+}
+
+html[data-theme="light"] .theme-reminder-card .text-text-muted {
+  color: #143D39;
+}
+
+html[data-theme="light"] .theme-reminder-card .border-border-subtle {
+  border-color: rgba(14, 46, 42, 0.24);
+}
+
+/* Editorial tactile polish across cards & headers in light mode */
+html[data-theme="light"] header.border-b {
+  border-bottom-width: 2px;
+  border-bottom-color: #0E2E2A;
+}
+
+html[data-theme="light"] main section.bg-bg-card,
+html[data-theme="light"] main div.bg-bg-card.border.border-border-subtle,
+html[data-theme="light"] aside section.bg-bg-card {
+  border-width: 2px;
+  border-color: #0E2E2A;
+  box-shadow: 5px 5px 0 #0E2E2A;
+}
+
+html[data-theme="light"] main a.bg-accent-lime,
+html[data-theme="light"] main button.bg-accent-lime,
+html[data-theme="light"] main a.bg-accent-mint:not(.theme-hero-banner a),
+html[data-theme="light"] main button.bg-accent-mint {
+  border: 2px solid #0E2E2A;
+  box-shadow: 3px 3px 0 #0E2E2A;
+}
+
+html[data-theme="light"] main a.bg-accent-lime:hover,
+html[data-theme="light"] main button.bg-accent-lime:hover,
+html[data-theme="light"] main a.bg-accent-mint:hover,
+html[data-theme="light"] main button.bg-accent-mint:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #0E2E2A;
+}
+
+/* Top-bar Ask AI button in light mode */
+html[data-theme="light"] header a[href^="/ai-helper"] {
+  background-color: #FFF3B8;
+  border-width: 2px;
+  border-color: #0E2E2A;
+  box-shadow: 3px 3px 0 #0E2E2A;
+  color: #0E2E2A;
+}
+
+html[data-theme="light"] header a[href^="/ai-helper"]:hover {
+  background-color: #216E69;
+  color: #FFFFFF;
+}
+
+/* Overdue / urgent tags: high-contrast red in light mode */
+html[data-theme="light"] .bg-\[\#593B35\] {
+  background-color: #C9413B;
+  color: #FFFFFF;
+}
+
+/* Soft red error/pending text & pills in light mode for readability */
+html[data-theme="light"] .text-red-300,
+html[data-theme="light"] .text-red-200 {
+  color: #A62620;
+}
+
+html[data-theme="light"] .bg-red-500\/10.text-red-300,
+html[data-theme="light"] .bg-red-400\/10.text-red-300 {
+  background-color: #FDE4E2;
+  color: #A62620;
+}
+
+html[data-theme="light"] .bg-green-500\/10.text-green-300 {
+  background-color: #D2F0E2;
+  color: #145338;
+}
+
+/* =========================================================
+   DARK MODE EDITORIAL TACTILE POLISH
+   ========================================================= */
+
+html:not([data-theme="light"]) header.border-b {
+  border-bottom-width: 2px;
+  border-bottom-color: #4F8677;
+}
+
+html:not([data-theme="light"]) aside.border-r {
+  border-right-width: 2px;
+  border-right-color: #4F8677;
+}
+
+html:not([data-theme="light"]) aside.border-r nav a.text-accent-mint {
+  border-width: 2px;
+  border-color: #A9DCC8;
+  box-shadow: 3px 3px 0 #071917;
+}
+
+html:not([data-theme="light"]) .theme-hero-banner {
+  border: 2px solid #071917;
+  box-shadow: 6px 6px 0 #071917;
+}
+
+html:not([data-theme="light"]) .theme-hero-banner a {
+  border: 2px solid #071917;
+  box-shadow: 3px 3px 0 #071917;
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+html:not([data-theme="light"]) .theme-hero-banner a:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #071917;
+}
+
+html:not([data-theme="light"]) .theme-reminder-card {
+  border: 2px solid #5D9C8B;
+  box-shadow: 6px 6px 0 #071917;
+}
+
+html:not([data-theme="light"]) main section.bg-bg-card,
+html:not([data-theme="light"]) main div.bg-bg-card.border.border-border-subtle,
+html:not([data-theme="light"]) aside section.bg-bg-card {
+  border-width: 2px;
+  border-color: #4F8677;
+  box-shadow: 5px 5px 0 #071917;
+}
+
+html:not([data-theme="light"]) main a.bg-accent-lime,
+html:not([data-theme="light"]) main button.bg-accent-lime,
+html:not([data-theme="light"]) main a.bg-accent-mint:not(.theme-hero-banner a),
+html:not([data-theme="light"]) main button.bg-accent-mint {
+  border: 2px solid #071917;
+  box-shadow: 3px 3px 0 #071917;
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+html:not([data-theme="light"]) main a.bg-accent-lime:hover,
+html:not([data-theme="light"]) main button.bg-accent-lime:hover,
+html:not([data-theme="light"]) main a.bg-accent-mint:hover,
+html:not([data-theme="light"]) main button.bg-accent-mint:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #071917;
+}
+
+html:not([data-theme="light"]) header a[href^="/ai-helper"] {
+  border-width: 2px;
+  border-color: #F3EAB9;
+  box-shadow: 3px 3px 0 #071917;
+}
+
+html:not([data-theme="light"]) header a[href^="/ai-helper"]:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #071917;
 }

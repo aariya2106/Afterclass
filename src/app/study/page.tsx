@@ -1,15 +1,20 @@
 "use client";
+
+import AccountCard from "@/components/account-card";import AskAIButton from "@/components/ask-ai-button";
 import { LayoutDashboard, BookOpen, CalendarDays, Library, ChartNoAxesColumnIncreasing, Trophy, Sparkles, Settings } from "lucide-react";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useStudyTimer } from "@/components/study-timer-provider";
+import { dueInfoForDate } from "@/lib/tasks/priority";
 type Task = {
   id: string;
   title: string;
   subject: string;
   subject_id: string | null;
   estimate: number;
+  due_date: string | null;
   completed: boolean;
 };
 
@@ -30,29 +35,44 @@ const NAV_ITEMS = [
   { label: "Calendar", href: "/calendar", icon: CalendarDays },
   { label: "Subjects", href: "/subjects", icon: Library },
   { label: "Progress", href: "/progress", icon: ChartNoAxesColumnIncreasing },
-  { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
   { label: "AI helper", href: "/ai-helper", icon: Sparkles },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 
 export default function StudyPage() {
-  const [duration, setDuration] = useState(25);
-  const [seconds, setSeconds] = useState(25 * 60);
-  const [running, setRunning] = useState(false);
+  const {
+    duration,
+    seconds,
+    running,
+    mode,
+    selectedTaskId,
+    pendingConfidenceSessionId,
+    sessionError: timerSessionError,
+    lastCompletedSession,
+    setSelectedTaskId,
+    startTimer: beginGlobalTimer,
+    pauseTimer,
+    resetTimer,
+    changeDuration,
+    submitConfidenceRating,
+  } = useStudyTimer();
+
   const [filter, setFilter] = useState("All");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [newTask, setNewTask] = useState("");
   const [newSubject, setNewSubject] = useState("");
   const [newEstimate, setNewEstimate] = useState("25");
+  const [newDueDate, setNewDueDate] = useState("");
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
   const [taskError, setTaskError] = useState("");
   const [savingTask, setSavingTask] = useState(false);
-  const [mode, setMode] = useState<"focus" | "break">("focus");
-  const [sessionError, setSessionError] = useState("");
-  const startedAtRef = useRef<string | null>(null);
-  const completionHandledRef = useRef(false);
+  const [loadSessionError, setLoadSessionError] = useState("");
+  const [confidenceRating, setConfidenceRating] = useState<number | null>(null);
+  const [savingConfidence, setSavingConfidence] = useState(false);
+
+  const sessionError = timerSessionError || loadSessionError;
 
   useEffect(() => {
     let cancelled = false;
@@ -83,7 +103,7 @@ export default function StudyPage() {
 
           supabase
             .from("tasks")
-            .select("id, title, estimate, status, subject_id")
+            .select("id, title, estimate, status, subject_id, due_date")
             .order("created_at", { ascending: false }),
         ]);
 
@@ -108,6 +128,7 @@ export default function StudyPage() {
               ? subjectMap.get(task.subject_id) ?? "General"
               : "General",
             estimate: task.estimate,
+            due_date: task.due_date ?? null,
             completed: task.status === "done",
           }))
         );
@@ -149,7 +170,7 @@ export default function StudyPage() {
       if (cancelled) return;
 
       if (error) {
-        setSessionError(error.message);
+        setLoadSessionError(error.message);
         return;
       }
 
@@ -172,122 +193,13 @@ export default function StudyPage() {
     };
   }, []);
   useEffect(() => {
-    if (!running) return;
-
-    const interval = window.setInterval(() => {
-      setSeconds((previous) => Math.max(0, previous - 1));
-    }, 1000);
-
-    return () => window.clearInterval(interval);
-  }, [running]);
-
-  useEffect(() => {
-    if (!running || seconds !== 0 || completionHandledRef.current) return;
-
-    completionHandledRef.current = true;
-    setRunning(false);
-
-    if (mode === "break") {
-      setMode("focus");
-      setSeconds(duration * 60);
-      return;
-    }
-
-    const alarm = new Audio("/audio/alarm.mp3");
-    void alarm.play().catch((error) => {
-      console.warn("Could not play the timer alarm:", error);
-    });
-    async function saveCompletedSession() {
-      setSessionError("");
-
-      const completedAt = new Date();
-      const startedAt =
-        startedAtRef.current ??
-        new Date(completedAt.getTime() - duration * 60000).toISOString();
-
-      try {
-        const supabase = createClient();
-
-        const {
-          data: { user },
-          error: authError,
-        } = await supabase.auth.getUser();
-
-        if (authError) throw authError;
-        if (!user) throw new Error("Please sign in to save your study session.");
-
-        const { data: savedSession, error: sessionInsertError } =
-          await supabase
-            .from("study_sessions")
-            .insert({
-              user_id: user.id,
-              duration_minutes: duration,
-              started_at: startedAt,
-              completed_at: completedAt.toISOString(),
-            })
-            .select("id")
-            .single();
-
-        if (sessionInsertError) throw sessionInsertError;
-
-        setSessions((current) => [
-          {
-            id: savedSession.id,
-            duration,
-            time: completedAt.toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-          },
-          ...current,
-        ]);
-
-        const today = new Date();
-        const todayKey = [
-          today.getFullYear(),
-          String(today.getMonth() + 1).padStart(2, "0"),
-          String(today.getDate()).padStart(2, "0"),
-        ].join("-");
-
-        const { data: existingDay, error: dayReadError } = await supabase
-          .from("activity_days")
-          .select("tasks, study_minutes")
-          .eq("user_id", user.id)
-          .eq("date", todayKey)
-          .maybeSingle();
-
-        if (dayReadError) throw dayReadError;
-
-        const { error: activityError } = await supabase
-          .from("activity_days")
-          .upsert(
-            {
-              user_id: user.id,
-              date: todayKey,
-              app_opened: true,
-              tasks: existingDay?.tasks ?? 0,
-              study_minutes: (existingDay?.study_minutes ?? 0) + duration,
-            },
-            { onConflict: "user_id,date" }
-          );
-
-        if (activityError) throw activityError;
-      } catch (error) {
-        setSessionError(
-          error instanceof Error
-            ? error.message
-            : "Your study session could not be fully saved."
-        );
-      } finally {
-        setMode("break");
-        setSeconds(5 * 60);
-        completionHandledRef.current = false;
-        setRunning(true);
-      }
-    }
-
-    void saveCompletedSession();
-  }, [running, seconds, duration, mode]);
+    if (!lastCompletedSession) return;
+    setSessions((current) =>
+      current.some((s) => s.id === lastCompletedSession.id)
+        ? current
+        : [lastCompletedSession, ...current]
+    );
+  }, [lastCompletedSession]);
 
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = seconds % 60;
@@ -296,25 +208,26 @@ export default function StudyPage() {
   const progress = ((activeDuration * 60 - seconds) / (activeDuration * 60)) * 100;
 
   function startTimer() {
-    if (seconds === 0) setSeconds(activeDuration * 60);
-
-    if (mode === "focus" && !startedAtRef.current) {
-      startedAtRef.current = new Date().toISOString();
+    if (mode === "focus" && !selectedTaskId) {
+      setTaskError("Select a pending task before starting your focus session.");
+      return;
     }
 
-    completionHandledRef.current = false;
-    setRunning(true);
+    setTaskError("");
+    beginGlobalTimer(selectedTaskId);
   }
 
-  function resetTimer() {
-    setRunning(false);
-    setSeconds(duration * 60);
-  }
+  async function submitConfidence() {
+    if (!pendingConfidenceSessionId || confidenceRating === null || savingConfidence) {
+      return;
+    }
 
-  function changeDuration(value: number) {
-    setDuration(value);
-    setSeconds(value * 60);
-    setRunning(false);
+    setSavingConfidence(true);
+    const ok = await submitConfidenceRating(confidenceRating);
+    if (ok) {
+      setConfidenceRating(null);
+    }
+    setSavingConfidence(false);
   }
 
   async function addTask(event: React.FormEvent<HTMLFormElement>) {
@@ -356,9 +269,10 @@ export default function StudyPage() {
         title: newTask.trim(),
         subject_id: matchingSubject?.id ?? null,
         estimate: Number(newEstimate),
+        due_date: newDueDate || null,
         status: "pending",
       })
-      .select("id, title, estimate, status, subject_id")
+      .select("id, title, estimate, status, subject_id, due_date")
       .single();
 
     if (error) {
@@ -374,6 +288,7 @@ export default function StudyPage() {
         subject_id: data.subject_id,
         subject: matchingSubject?.name ?? "General",
         estimate: data.estimate,
+        due_date: data.due_date ?? null,
         completed: false,
       },
       ...current,
@@ -382,7 +297,30 @@ export default function StudyPage() {
     setNewTask("");
     setNewSubject("");
     setNewEstimate("25");
+    setNewDueDate("");
     setSavingTask(false);
+  }
+
+  async function updateTaskDeadline(id: string, nextDueDate: string) {
+    setTaskError("");
+    const supabase = createClient();
+    const value = nextDueDate || null;
+
+    const { error } = await supabase
+      .from("tasks")
+      .update({ due_date: value })
+      .eq("id", id);
+
+    if (error) {
+      setTaskError(error.message);
+      return;
+    }
+
+    setTasks((current) =>
+      current.map((item) =>
+        item.id === id ? { ...item, due_date: value } : item
+      )
+    );
   }
 
   async function toggleTask(id: string) {
@@ -442,11 +380,24 @@ export default function StudyPage() {
 
     setTasks((current) => current.filter((item) => item.id !== id));
   }
-  const visibleTasks = tasks.filter((task) => {
-    if (filter === "Pending") return !task.completed;
-    if (filter === "Completed") return task.completed;
-    return true;
-  });
+  const todayDateKey = (() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  })();
+
+  const visibleTasks = tasks
+    .filter((task) => {
+      if (filter === "Pending") return !task.completed;
+      if (filter === "Completed") return task.completed;
+      return true;
+    })
+    .slice()
+    .sort((a, b) => {
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      const aDue = a.due_date ?? "9999-12-31";
+      const bDue = b.due_date ?? "9999-12-31";
+      return aDue.localeCompare(bDue);
+    });
 
   const completedCount = tasks.filter((task) => task.completed).length;
 
@@ -459,7 +410,7 @@ export default function StudyPage() {
           className="flex h-20 items-center border-b border-border-subtle px-7 text-2xl font-black tracking-tight"
         >
           <span className="text-accent-mint">{"\u2733"}</span>
-          <span className="ml-2">afterclass.</span>
+          <span className="ml-2">AfterClass</span>
         </Link>
 
         <div className="px-5 pt-8">
@@ -491,15 +442,7 @@ export default function StudyPage() {
           </nav>
         </div>
 
-        <div className="mt-auto border-t border-border-subtle p-6">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-text-muted">
-            Personal workspace
-          </p>
-          <p className="text-sm font-bold text-text-primary">
-            Make today count.
-          </p>
-          <p className="mt-1 text-xs text-text-muted">Your learning space</p>
-        </div>
+        <AccountCard />
       </aside>
 
       {/* Main */}
@@ -514,12 +457,15 @@ export default function StudyPage() {
             </p>
           </div>
 
-          <Link
+          <div className="flex items-center gap-4">
+            <AskAIButton />
+            <Link
             href="/dashboard"
             className="text-xs font-semibold text-text-muted hover:text-accent-mint transition-colors"
           >
             ? Dashboard
           </Link>
+          </div>
         </header>
 
         <main className="max-w-[1320px] mx-auto p-5 sm:p-8 space-y-8">
@@ -553,7 +499,7 @@ export default function StudyPage() {
           {/* Timer + Session information */}
           <section className="grid grid-cols-1 xl:grid-cols-5 gap-5">
             {/* Timer */}
-            <div className="xl:col-span-3 rounded-2xl bg-bg-card border border-border-subtle p-6 sm:p-8 shadow-[0_14px_36px_rgba(0,0,0,0.16)]">
+            <div className="xl:col-span-3 rounded-2xl bg-bg-card border border-border-subtle p-6 sm:p-8">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.16em] font-bold text-accent-mint">
@@ -569,7 +515,20 @@ export default function StudyPage() {
                 </span>
               </div>
 
-              <div className="flex flex-col items-center py-9">
+              <select
+  value={selectedTaskId ?? ""}
+  onChange={(event) => setSelectedTaskId(event.target.value || null)}
+  disabled={running || mode === "break"}
+  className="mt-4 mb-6 w-full rounded-lg border border-border-subtle bg-bg-surface px-4 py-3 text-sm text-text-primary outline-none focus:border-accent-mint disabled:opacity-50"
+>
+  <option value="">Choose a pending task...</option>
+  {tasks.filter((task) => !task.completed).map((task) => (
+    <option key={task.id} value={task.id}>
+      {task.title}
+    </option>
+  ))}
+</select>
+<div className="flex flex-col items-center py-9">
                 <div
                   className="w-64 h-64 rounded-full flex items-center justify-center"
                   style={{
@@ -577,7 +536,7 @@ export default function StudyPage() {
                   }}
                 >
                   <div className="w-[236px] h-[236px] rounded-full bg-bg-card relative flex items-center justify-center border border-border-subtle">
-                    <p className="text-5xl font-black tabular-nums tracking-tight">
+                    <p className="absolute inset-0 flex items-center justify-center text-center text-5xl font-black tabular-nums tracking-tight">
                       {String(minutes).padStart(2, "0")}:
                       {String(remainingSeconds).padStart(2, "0")}
                     </p>
@@ -587,7 +546,53 @@ export default function StudyPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap justify-center gap-2 mt-8">
+                {pendingConfidenceSessionId ? (
+                  <div className="mt-8 w-full max-w-md rounded-2xl border border-accent-mint/30 bg-bg-olive p-5 text-center">
+                    <p className="text-[10px] uppercase tracking-[0.16em] font-bold text-accent-mint">
+                      Focus session complete
+                    </p>
+                    <h3 className="mt-3 text-lg font-bold text-text-primary">
+                      How confident do you feel?
+                    </h3>
+                    <p className="mt-2 text-xs text-text-muted">
+                      How well did you understand what you just studied?
+                    </p>
+
+                    <div className="mt-6 grid grid-cols-5 gap-2">
+                      {[1, 2, 3, 4, 5].map((rating) => (
+                        <button
+                          key={rating}
+                          type="button"
+                          onClick={() => setConfidenceRating(rating)}
+                          aria-pressed={confidenceRating === rating}
+                          className={`rounded-lg border py-3 text-sm font-bold transition-colors ${
+                            confidenceRating === rating
+                              ? "border-accent-mint bg-accent-mint text-text-dark"
+                              : "border-border-subtle bg-bg-surface text-text-primary hover:border-accent-mint"
+                          }`}
+                        >
+                          {rating}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="mt-2 flex justify-between text-[10px] text-text-muted">
+                      <span>Not confident</span>
+                      <span>Very confident</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={submitConfidence}
+                      disabled={confidenceRating === null || savingConfidence}
+                      className="mt-6 w-full rounded-lg bg-accent-mint px-5 py-3 text-sm font-bold text-text-dark transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {savingConfidence ? "Saving rating..." : "Save rating & start break"}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap justify-center gap-2 mt-8">
                   {[15, 25, 45, 60].map((value) => (
                     <button
                       key={value}
@@ -606,7 +611,7 @@ export default function StudyPage() {
 
                 <div className="flex items-center gap-3 mt-6">
                   <button
-                    onClick={running ? () => setRunning(false) : startTimer}
+                    onClick={running ? pauseTimer : startTimer}
                     className="min-w-36 rounded-lg bg-accent-lime hover:bg-accent-lime-hover text-text-dark font-bold text-sm px-7 py-3 transition-colors"
                   >
                     {running ? "Pause session" : mode === "break" ? "Resume break" : "Start focus"}
@@ -619,6 +624,9 @@ export default function StudyPage() {
                     Reset
                   </button>
                 </div>
+                  </>
+                )}
+
               </div>
 
               {sessionError && (
@@ -682,7 +690,7 @@ export default function StudyPage() {
           </section>
 
           {/* Tasks */}
-          <section className="rounded-2xl bg-bg-card border border-border-subtle p-5 sm:p-7 shadow-[0_12px_32px_rgba(0,0,0,0.14)]">
+          <section className="rounded-2xl bg-bg-card border border-border-subtle p-5 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.16em] font-bold text-accent-mint">
@@ -719,7 +727,7 @@ export default function StudyPage() {
                 value={newTask}
                 onChange={(event) => setNewTask(event.target.value)}
                 placeholder="What do you need to study?"
-                className="sm:col-span-5 min-w-0 rounded-lg bg-bg-surface border border-border-subtle px-4 py-3 text-sm outline-none focus:border-accent-mint placeholder:text-text-muted"
+                className="sm:col-span-4 min-w-0 rounded-lg bg-bg-surface border border-border-subtle px-4 py-3 text-sm outline-none focus:border-accent-mint placeholder:text-text-muted"
               />
 
               <select
@@ -738,13 +746,21 @@ export default function StudyPage() {
               <select
                 value={newEstimate}
                 onChange={(event) => setNewEstimate(event.target.value)}
-                className="sm:col-span-2 rounded-lg bg-bg-surface border border-border-subtle px-3 py-3 text-xs outline-none focus:border-accent-mint"
+                className="sm:col-span-1 min-w-0 rounded-lg bg-bg-surface border border-border-subtle px-2 py-3 text-xs outline-none focus:border-accent-mint"
               >
-                <option value="15">15 min</option>
-                <option value="25">25 min</option>
-                <option value="45">45 min</option>
-                <option value="60">60 min</option>
+                <option value="15">15m</option>
+                <option value="25">25m</option>
+                <option value="45">45m</option>
+                <option value="60">60m</option>
               </select>
+
+              <input
+                type="date"
+                aria-label="Task deadline"
+                value={newDueDate}
+                onChange={(event) => setNewDueDate(event.target.value)}
+                className="sm:col-span-2 min-w-0 rounded-lg bg-bg-surface border border-border-subtle px-3 py-3 text-xs text-text-primary outline-none focus:border-accent-mint"
+              />
 
               <button
                 type="submit"
@@ -772,6 +788,21 @@ export default function StudyPage() {
                     key={task.id}
                     className="flex items-center gap-4 py-4 first:pt-1"
                   >
+                    {!task.completed && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTaskId(task.id)}
+                        aria-pressed={selectedTaskId === task.id}
+                        className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                          selectedTaskId === task.id
+                            ? "bg-accent-mint text-text-dark"
+                            : "border border-accent-mint/30 text-accent-mint hover:bg-accent-mint/10"
+                        }`}
+                      >
+                        {selectedTaskId === task.id ? "Selected" : "Focus"}
+                      </button>
+                    )}
+
                     <button
                       onClick={() => toggleTask(task.id)}
                       aria-label={task.completed ? "Mark as pending" : "Mark as completed"}
@@ -790,10 +821,35 @@ export default function StudyPage() {
                       }`}>
                         {task.title}
                       </p>
-                      <p className="text-[11px] text-text-muted mt-1">
-                        {task.subject} · {task.estimate} minutes
-                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-text-muted">
+                        <span>{task.subject} · {task.estimate} minutes</span>
+                        {(() => {
+                          const due = dueInfoForDate(task.due_date, todayDateKey);
+                          if (!task.due_date) return null;
+                          return (
+                            <span
+                              className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                                task.completed
+                                  ? "bg-bg-surface text-text-muted"
+                                  : due.tone === "normal"
+                                    ? "bg-bg-olive text-accent-mint"
+                                    : "bg-[#593B35] text-[#F0B9A9]"
+                              }`}
+                            >
+                              {due.label}
+                            </span>
+                          );
+                        })()}
+                      </div>
                     </div>
+
+                    <input
+                      type="date"
+                      aria-label={`Deadline for ${task.title}`}
+                      value={task.due_date ?? ""}
+                      onChange={(event) => updateTaskDeadline(task.id, event.target.value)}
+                      className="hidden sm:block rounded-md border border-border-subtle bg-bg-surface px-2 py-1 text-[10px] text-text-muted outline-none focus:border-accent-mint"
+                    />
 
                     <span className={`text-[10px] font-semibold rounded-full px-3 py-1 ${
                       task.completed
@@ -872,7 +928,6 @@ export default function StudyPage() {
     </div>
   );
 }
-
 
 
 

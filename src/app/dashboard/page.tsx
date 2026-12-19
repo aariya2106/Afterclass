@@ -1,7 +1,11 @@
+import AccountCard from "@/components/account-card";
+import AskAIButton from "@/components/ask-ai-button";
 import { LayoutDashboard, BookOpen, CalendarDays, Library, ChartNoAxesColumnIncreasing, Trophy, Sparkles, Settings } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { localDateKey } from "@/lib/calendar/dates";
+import { dueInfoForDate, rankPendingTasks } from "@/lib/tasks/priority";
 
 const NAV_ITEMS = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -9,7 +13,6 @@ const NAV_ITEMS = [
   { label: "Calendar", href: "/calendar", icon: CalendarDays },
   { label: "Subjects", href: "/subjects", icon: Library },
   { label: "Progress", href: "/progress", icon: ChartNoAxesColumnIncreasing },
-  { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
   { label: "AI helper", href: "/ai-helper", icon: Sparkles },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
@@ -105,7 +108,6 @@ export default async function DashboardPage() {
     tasksRes,
     deadlinesRes,
     activityRes,
-    quotesRes,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -115,7 +117,7 @@ export default async function DashboardPage() {
 
     supabase
       .from("subjects")
-      .select("id, name, color")
+      .select("id, name, color, strength, goal_percentage")
       .eq("user_id", user.id),
 
     supabase
@@ -135,7 +137,7 @@ export default async function DashboardPage() {
       .order("date", { ascending: false })
       .limit(132),
 
-    supabase.from("quotes").select("text, author").limit(50),
+
   ]);
 
   const profile = profileRes.data;
@@ -143,7 +145,7 @@ export default async function DashboardPage() {
   const tasks: Task[] = tasksRes.data ?? [];
   const deadlines: Deadline[] = deadlinesRes.data ?? [];
   const activity: ActivityDay[] = activityRes.data ?? [];
-  const quotes = quotesRes.data ?? [];
+
 
   const subjectMap = new Map(subjects.map((s) => [s.id, s]));
 
@@ -154,48 +156,22 @@ export default async function DashboardPage() {
     user.email?.split("@")[0] ||
     "Student";
 
-  const firstName = String(displayName).trim().split(/\s+/)[0] || "Student";
-
-  const rankedTasks = tasks
-    .filter((task) => (task.status || "").toLowerCase() !== "done")
-    .map((task) => {
-      const subject = task.subject_id
-        ? subjectMap.get(task.subject_id)
-        : undefined;
-
-      const due = urgency(task.due_date);
-      const weak = weakness(subject?.strength);
-      const goal = subject?.goal_percentage ?? 80;
-      const gradeGap = Math.max(0, Math.min(1, (goal - 70) / 20));
-      const score = Math.round(
-        50 * due.score + 30 * weak + 20 * gradeGap
-      );
-
-      const reasons = [];
-      if (due.label !== "No due date") reasons.push(due.label.toLowerCase());
-
-      return {
-        task,
-        score,
-        reason: reasons.length
-          ? `Prioritized because of ${reasons.join(" and ")}.`
-          : "Your highest-priority open task.",
-      };
-    })
-    .sort((a, b) => b.score - a.score);
-
-  const topPriority = rankedTasks[0] ?? null;
+  const greetingName = String(displayName).trim() || "Student";
 
   const today = new Date();
-  const todayString = today.toISOString().slice(0, 10);
+  const todayString = localDateKey(today, profile?.time_zone ?? "UTC");
 
-  const todayTasks = tasks.filter((task) =>
-    task.due_date
-      ? task.due_date.slice(0, 10) === todayString
-      : true
+  const rankedTasks = rankPendingTasks(tasks, subjectMap, todayString);
+  const topPriority = rankedTasks[0] ?? null;
+
+  const prioritizedPending = rankedTasks.map((item) => item.task);
+  const completedToday = tasks.filter(
+    (task) =>
+      (task.status || "").toLowerCase() === "done" &&
+      (!task.due_date || task.due_date.slice(0, 10) === todayString)
   );
 
-  const visibleTasks = (todayTasks.length ? todayTasks : tasks).slice(0, 5);
+  const visibleTasks = [...prioritizedPending, ...completedToday].slice(0, 5);
   const completedCount = visibleTasks.filter((task) => task.status === "done").length;
 
   const pointsByDate = new Map<string, number>();
@@ -241,10 +217,34 @@ export default async function DashboardPage() {
     };
   });
 
-  const quoteIndex = Math.floor(Date.now() / 86400000);
-  const quote = quotes.length
-    ? quotes[quoteIndex % quotes.length]
-    : { text: "Start with the next small thing.", author: null };
+  const DAILY_QUOTES = [
+    "The chapter you dread is usually the one hiding the marks you're missing.",
+    "Highlighting is decoration. Recall is construction.",
+    "Confusion isn't a sign you're failing. It's the sound of an idea not yet finding its slot.",
+    "A forgotten fact is a library book returned late. Review it before the due date.",
+    "Close the book and try to say it out loud. That's the real first draft of knowing.",
+    "The hardest part of studying is the eleven minutes before you start.",
+    "Your notes are the map. The exam is the territory. Go walk it.",
+    "Study the question you got wrong until it becomes the one you'd bet on.",
+    "One 25-minute session won't change your grade. Ninety of them will rewrite your transcript.",
+    "Motivation shows up for finals. Discipline shows up for ordinary Tuesdays.",
+    "Cramming borrows from tomorrow's memory at a brutal interest rate.",
+    "Be the student whose lamp is on at the same hour every night.",
+    "The desk doesn't care about your mood. Sit anyway.",
+    "Missed a day? A streak is a tool, not a verdict. Pick up at the next sentence.",
+    "Two hours of focus spread over a week will outlast ten hours spent panicking on the last night.",
+    "Decide where your phone lives before you decide to study.",
+    "Willpower is a spark. A schedule is the furnace that keeps it burning.",
+    "Give the hardest subject your freshest hour. Leave the easy one for when you're tired.",
+    "A timetable is a promise you make to a future version of you who won't feel like keeping it.",
+    "Discipline is a quiet kindness to the person who will sit the exam.",
+  ];
+
+  const quoteIndex = todayString.split("").reduce(
+    (seed, character) => (seed * 31 + character.charCodeAt(0)) >>> 0,
+    0
+  );
+  const quote = DAILY_QUOTES[quoteIndex % DAILY_QUOTES.length];
 
   const formattedDeadlines = deadlines
     .map((deadline) => {
@@ -282,7 +282,7 @@ export default async function DashboardPage() {
           className="flex h-20 items-center border-b border-border-subtle px-7 text-2xl font-black tracking-tight"
         >
           <span className="text-accent-mint">{"\u2733"}</span>
-          <span className="ml-2">afterclass.</span>
+          <span className="ml-2">AfterClass</span>
         </Link>
 
         <div className="px-5 pt-8">
@@ -310,13 +310,7 @@ export default async function DashboardPage() {
           </nav>
         </div>
 
-        <div className="mt-auto border-t border-border-subtle p-6">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-text-muted">
-            Personal workspace
-          </p>
-          <p className="truncate text-sm font-bold">{displayName}</p>
-          <p className="mt-1 text-xs text-text-muted">Your learning space</p>
-        </div>
+        <AccountCard />
       </aside>
 
       {/* Main area */}
@@ -327,12 +321,7 @@ export default async function DashboardPage() {
           </p>
 
           <div className="flex items-center gap-4">
-            <Link
-              href="/ai-helper"
-              className="rounded-lg border border-accent-lime/30 bg-bg-olive px-4 py-2 text-xs font-bold text-accent-lime transition hover:bg-accent-lime hover:text-text-dark"
-            >
-              Ask AI
-            </Link>
+            <AskAIButton />
             <span className="hidden text-[10px] font-bold uppercase tracking-widest text-text-muted sm:block">
               {today.toLocaleDateString("en-US", {
                 weekday: "short",
@@ -352,7 +341,7 @@ export default async function DashboardPage() {
               </p>
               <h1 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">
                 Let's get to work,
-                <br className="hidden sm:block" /> {firstName}.
+                <br className="hidden sm:block" /> {greetingName}.
               </h1>
               <p className="mt-3 text-sm text-text-muted">
                 A little progress every day adds up.
@@ -367,8 +356,9 @@ export default async function DashboardPage() {
             </Link>
           </section>
 
-          {/* Priority banner */}
-          <section className="relative overflow-hidden rounded-3xl bg-accent-mint p-6 text-text-dark shadow-[0_18px_45px_rgba(0,0,0,0.18)] sm:p-9">
+          {/* Priority banner and daily reminder */}
+          <div className="grid gap-5 lg:grid-cols-[1.6fr_0.9fr]">
+          <section className="theme-hero-banner relative overflow-hidden rounded-3xl bg-accent-mint p-6 text-text-dark shadow-[0_18px_45px_rgba(0,0,0,0.18)] sm:p-9">
             <div className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full border-[35px] border-text-dark/5" />
             <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
               <div className="max-w-2xl">
@@ -379,10 +369,17 @@ export default async function DashboardPage() {
                   {topPriority?.task.title ?? "Your next chapter starts here."}
                 </h2>
                 <p className="mt-3 max-w-xl text-sm leading-relaxed text-text-dark/80">
-                  {topPriority?.reason ??
+                  {topPriority?.reason?.startsWith("Prioritized:") ? (
+                    <>
+                      <strong className="font-extrabold">Prioritized:</strong>
+                      {topPriority.reason.slice("Prioritized:".length)}
+                    </>
+                  ) : (
+                    topPriority?.reason ??
                     (subjects.length
                       ? `You have ${subjects.length} subjects set up. Add a study task to see your next priority here.`
-                      : "Set up your subjects and create your first study task to get started.")}
+                      : "Set up your subjects and create your first study task to get started.")
+                  )}
                 </p>
                 <Link
                   href={topPriority ? "/study" : "/onboarding"}
@@ -394,7 +391,7 @@ export default async function DashboardPage() {
 
               <div className="shrink-0 sm:text-right">
                 <p className="text-5xl font-black tracking-tighter sm:text-6xl">
-                  {topPriority ? `${topPriority.score} mins` : "--"}
+                  {topPriority ? `${topPriority.score}` : "--"}
                 </p>
                 <p className="mt-1 text-[10px] font-black uppercase tracking-[0.18em] text-text-dark/70">
                   Priority / 100
@@ -402,6 +399,22 @@ export default async function DashboardPage() {
               </div>
             </div>
           </section>
+
+          <section className="theme-reminder-card flex flex-col justify-between rounded-3xl border border-border-subtle bg-bg-olive p-6 shadow-lg sm:p-7">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent-lime">
+                Today's reminder
+              </p>
+              <div className="my-6 text-3xl text-accent-lime/70"></div>
+              <blockquote className="text-xl font-bold leading-relaxed sm:text-2xl">
+                {quote}
+              </blockquote>
+            </div>
+            <p className="mt-8 border-t border-border-subtle pt-4 text-[10px] text-text-muted">
+              A little reminder for your day.
+            </p>
+          </section>
+          </div>
 
           {/* Deadlines and tasks */}
           <div className="grid gap-5 lg:grid-cols-2">
@@ -476,6 +489,7 @@ export default async function DashboardPage() {
                       : undefined;
 
                     const done = (task.status || "").toLowerCase() === "done";
+                    const due = dueInfoForDate(task.due_date, todayString);
 
                     return (
                       <li
@@ -487,7 +501,13 @@ export default async function DashboardPage() {
                             {task.title}
                           </p>
                           <p className="mt-1 text-xs text-text-muted">
-                            {[subject?.name, task.estimate ? `${task.estimate} min` : null].filter(Boolean).join(" - ") || "Study task"}
+                            {[
+                              subject?.name,
+                              task.estimate ? `${task.estimate} min` : null,
+                              task.due_date ? due.label : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "Study task"}
                           </p>
                         </div>
 
@@ -495,10 +515,12 @@ export default async function DashboardPage() {
                           className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-extrabold ${
                             done
                               ? "bg-[#A9DCC8]/15 text-accent-mint"
-                              : "border border-border-subtle bg-bg-surface text-text-muted"
+                              : task.due_date && due.tone !== "normal"
+                                ? "bg-[#593B35] text-[#F0B9A9]"
+                                : "border border-border-subtle bg-bg-surface text-text-muted"
                           }`}
                         >
-                          {done ? "Done" : task.status || "To do"}
+                          {done ? "Done" : task.due_date ? due.label : task.status || "To do"}
                         </span>
                       </li>
                     );
@@ -520,28 +542,7 @@ export default async function DashboardPage() {
             </section>
           </div>
 
-          {/* Activity and reminder */}
-          <div className="grid gap-5">
 
-
-            <section className="flex flex-col justify-between rounded-2xl border border-border-subtle bg-bg-olive p-6 shadow-lg sm:p-7">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent-lime">
-                  Today's reminder
-                </p>
-                <div className="my-6 text-3xl text-accent-lime/70"></div>
-                <blockquote className="text-xl font-bold leading-relaxed sm:text-2xl">
-                  {quote.text}
-                </blockquote>
-                <p className="mt-4 text-xs text-text-muted">
-                  - {quote.author}
-                </p>
-              </div>
-              <p className="mt-8 border-t border-border-subtle pt-4 text-[10px] text-text-muted">
-                A little reminder for your day.
-              </p>
-            </section>
-          </div>
 
           <footer className="border-t border-border-subtle py-5 text-center text-[10px] text-text-muted">
             AFTERCLASS - YOUR SPACE TO LEARN AND GROW

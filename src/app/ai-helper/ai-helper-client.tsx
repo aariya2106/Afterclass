@@ -1,5 +1,7 @@
 "use client";
 
+import AccountCard from "@/components/account-card";import AskAIButton from "@/components/ask-ai-button";
+
 import {
   BookOpen,
   CalendarDays,
@@ -26,6 +28,28 @@ import {
 } from "@/lib/ai/schemas";
 import type { DeadlineAlert, UsageCounts } from "@/lib/ai/context";
 import { addPlanBlocksToTasks } from "./actions";
+import {
+  Message,
+  MessageContent,
+  MessageHeader,
+} from "@/components/ui/message";
+import {
+  Bubble,
+  BubbleContent,
+} from "@/components/ui/bubble";
+import {
+  MessageScrollerProvider,
+  MessageScroller,
+  MessageScrollerViewport,
+  MessageScrollerContent,
+  MessageScrollerItem,
+} from "@/components/ui/message-scroller";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupButton,
+} from "@/components/ui/input-group";
 
 export type ChatMessageItem = {
   id: string;
@@ -50,7 +74,6 @@ const navItems = [
   { label: "Calendar", href: "/calendar", icon: CalendarDays },
   { label: "Subjects", href: "/subjects", icon: Library },
   { label: "Progress", href: "/progress", icon: ChartNoAxesColumnIncreasing },
-  { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
   { label: "AI helper", href: "/ai-helper", icon: Sparkles },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
@@ -303,7 +326,7 @@ export default function AIHelperClient({
           className="flex h-20 items-center gap-2 border-b border-border-subtle px-7 text-2xl font-black tracking-tight"
         >
           <span className="text-accent-mint">✳</span>
-          afterclass.
+          AfterClass
         </Link>
 
         <div className="px-5 pt-8">
@@ -335,13 +358,7 @@ export default function AIHelperClient({
           </nav>
         </div>
 
-        <div className="mt-auto border-t border-border-subtle p-6">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-text-muted">
-            Personal workspace
-          </p>
-          <p className="truncate text-sm font-bold">{studentName}</p>
-          <p className="mt-1 text-xs text-text-muted">Gemini study backend</p>
-        </div>
+        <AccountCard />
       </aside>
 
       <div className="min-w-0 flex-1">
@@ -351,7 +368,7 @@ export default function AIHelperClient({
               Study assistant
             </p>
             <p className="mt-1 text-xs font-semibold text-accent-mint lg:hidden">
-              afterclass.
+              AfterClass
             </p>
           </div>
 
@@ -359,9 +376,7 @@ export default function AIHelperClient({
             <span className="hidden text-[10px] font-bold uppercase tracking-widest text-text-muted sm:block">
               Powered by Gemini
             </span>
-            <span className="rounded-lg border border-border-subtle bg-bg-olive px-3 py-2 text-[10px] font-bold text-accent-mint">
-              ✧ Ask AI
-            </span>
+            <AskAIButton />
           </div>
         </header>
 
@@ -495,123 +510,149 @@ export default function AIHelperClient({
                   )}
                 </div>
 
-                <div className="space-y-3">
-                  {messages.map((message, index) => {
-                    const blocks = message.plan_blocks ?? [];
-                    const sources = message.sources ?? [];
-                    const addedCount = addedBlocksForMsg[message.id];
+                <div className="h-[420px] min-h-0">
+  <MessageScrollerProvider>
+    <MessageScroller className="h-full">
+    <MessageScrollerViewport>
+      <MessageScrollerContent className="gap-4 px-1 py-2">
+        {messages.map((message, index) => {
+          const blocks = message.plan_blocks ?? [];
+          const sources = message.sources ?? [];
+          const addedCount = addedBlocksForMsg[message.id];
+          const messageKey = message.id || `${index}-${message.role}`;
 
-                    return (
-                      <div
-                        key={message.id || `${index}-${message.role}`}
-                        className={`rounded-xl p-4 ${
-                          message.role === "user"
-                            ? "ml-0 bg-bg-olive sm:ml-8"
-                            : "mr-0 border border-border-subtle bg-bg-surface"
-                        }`}
-                      >
-                        <p className="mb-1 text-[9px] font-bold uppercase tracking-widest text-text-muted">
-                          {message.role === "user" ? "You" : "✳ AfterClass AI"}
-                        </p>
+          return (
+            <MessageScrollerItem
+              key={messageKey}
+              messageId={messageKey}
+              scrollAnchor={message.role === "user"}
+            >
+              <Message
+                align={message.role === "user" ? "end" : "start"}
+                className="px-1"
+              >
+                <MessageContent className="min-w-0">
+                  <MessageHeader className="px-1">
+                    {message.role === "user" ? "You" : "AfterClass AI"}
+                  </MessageHeader>
 
-                        <p className="whitespace-pre-line text-xs leading-6 text-text-primary">
-                          {message.content}
-                        </p>
+                  <Bubble
+                    align={message.role === "user" ? "end" : "start"}
+                    variant={message.role === "user" ? "tinted" : "secondary"}
+                    className="max-w-full"
+                  >
+                    <BubbleContent className="whitespace-pre-line text-xs leading-6 text-text-primary">
+                      {message.content}
+                    </BubbleContent>
+                  </Bubble>
 
-                        {message.role === "assistant" && blocks.length > 0 && (
-                          <div className="mt-3 space-y-1.5 rounded-lg border border-border-subtle bg-bg-card p-3 text-[11px] text-text-primary">
-                            {blocks.map((block, blockIdx) => (
-                              <div
-                                key={`${message.id}-b-${blockIdx}`}
-                                className="flex flex-wrap items-center justify-between gap-2"
-                              >
-                                <p>
-                                  <span className="font-bold text-accent-mint">
-                                    {String(blockIdx + 1).padStart(2, "0")}
-                                  </span>{" "}
-                                  &nbsp; {block.estimate} min · {block.title}
-                                </p>
-                                {block.subject_name && (
-                                  <span className="rounded bg-bg-olive px-2 py-0.5 text-[10px] text-text-muted">
-                                    {block.subject_name}
-                                  </span>
-                                )}
-                              </div>
-                            ))}
-
-                            <div className="flex flex-wrap items-center gap-3 pt-2">
-                              <button
-                                type="button"
-                                disabled={
-                                  addingMsgId === message.id || addedCount !== undefined
-                                }
-                                onClick={() =>
-                                  handleAddPlanBlocks(message.id, blocks)
-                                }
-                                className="inline-flex items-center gap-1.5 rounded-md bg-accent-mint px-3 py-2 text-[10px] font-bold text-text-dark transition hover:brightness-105 disabled:opacity-60"
-                              >
-                                {addingMsgId === message.id ? (
-                                  <>
-                                    <Loader2 size={12} className="animate-spin" />
-                                    Adding...
-                                  </>
-                                ) : addedCount !== undefined ? (
-                                  <>
-                                    <Check size={12} />
-                                    Added {addedCount} to Study
-                                  </>
-                                ) : (
-                                  "Add to-do"
-                                )}
-                              </button>
-
-                              {addedCount !== undefined && (
-                                <Link
-                                  href="/study"
-                                  className="text-[11px] font-bold text-accent-mint hover:underline"
-                                >
-                                  Open Study tasks →
-                                </Link>
-                              )}
-                            </div>
-                          </div>
-                        )}
-
-                        {message.role === "assistant" && sources.length > 0 && (
-                          <p className="mt-2.5 text-[10px] text-text-muted">
-                            Sources:{" "}
-                            {sources
-                              .map((s) =>
-                                s.folder ? `${s.name} (${s.folder})` : s.name
-                              )
-                              .join(", ")}
+                  {message.role === "assistant" && blocks.length > 0 && (
+                    <div className="mt-2 space-y-1.5 rounded-lg border border-border-subtle bg-bg-card p-3 text-[11px] text-text-primary">
+                      {blocks.map((block, blockIdx) => (
+                        <div
+                          key={`${message.id}-b-${blockIdx}`}
+                          className="flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <p>
+                            <span className="font-bold text-accent-mint">
+                              {String(blockIdx + 1).padStart(2, "0")}
+                            </span>{" "}
+                            &nbsp; {block.estimate} min · {block.title}
                           </p>
+                          {block.subject_name && (
+                            <span className="rounded bg-bg-olive px-2 py-0.5 text-[10px] text-text-muted">
+                              {block.subject_name}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+
+                      <div className="flex flex-wrap items-center gap-3 pt-2">
+                        <button
+                          type="button"
+                          disabled={
+                            addingMsgId === message.id || addedCount !== undefined
+                          }
+                          onClick={() =>
+                            handleAddPlanBlocks(message.id, blocks)
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-md bg-accent-mint px-3 py-2 text-[10px] font-bold text-text-dark transition hover:brightness-105 disabled:opacity-60"
+                        >
+                          {addingMsgId === message.id ? (
+                            <>
+                              <Loader2 size={12} className="animate-spin" />
+                              Adding...
+                            </>
+                          ) : addedCount !== undefined ? (
+                            <>
+                              <Check size={12} />
+                              Added {addedCount} to Study
+                            </>
+                          ) : (
+                            "Add to-do"
+                          )}
+                        </button>
+
+                        {addedCount !== undefined && (
+                          <Link
+                            href="/study"
+                            className="text-[11px] font-bold text-accent-mint hover:underline"
+                          >
+                            Open Study tasks →
+                          </Link>
                         )}
                       </div>
-                    );
-                  })}
-
-                  {chatLoading && (
-                    <div className="rounded-xl border border-border-subtle bg-bg-surface p-4">
-                      <p className="mb-1 text-[9px] font-bold uppercase tracking-widest text-text-muted">
-                        ✳ AfterClass AI
-                      </p>
-                      <p className="inline-flex items-center gap-2 text-xs text-text-muted">
-                        <Loader2 size={14} className="animate-spin text-accent-mint" />
-                        Planning with your subjects, deadlines, and notes...
-                      </p>
                     </div>
                   )}
 
-                  {messages.length === 0 && !chatLoading && (
-                    <div className="rounded-xl border border-dashed border-border-subtle px-4 py-12 text-center">
-                      <p className="text-sm font-bold">Start a new conversation</p>
-                      <p className="mt-2 text-xs text-text-muted">
-                        Ask how much time you have today, or choose a quick prompt on the right.
-                      </p>
-                    </div>
+                  {message.role === "assistant" && sources.length > 0 && (
+                    <p className="px-1 text-[10px] text-text-muted">
+                      Sources:{" "}
+                      {sources
+                        .map((s) =>
+                          s.folder ? `${s.name} (${s.folder})` : s.name
+                        )
+                        .join(", ")}
+                    </p>
                   )}
-                </div>
+                </MessageContent>
+              </Message>
+            </MessageScrollerItem>
+          );
+        })}
+
+        {chatLoading && (
+          <MessageScrollerItem messageId="chat-loading">
+            <Message align="start">
+              <MessageContent>
+                <MessageHeader>AfterClass AI</MessageHeader>
+                <Bubble variant="secondary">
+                  <BubbleContent className="inline-flex items-center gap-2 text-xs text-text-muted">
+                    <Loader2 size={14} className="animate-spin text-accent-mint" />
+                    Planning with your subjects, deadlines, and notes...
+                  </BubbleContent>
+                </Bubble>
+              </MessageContent>
+            </Message>
+          </MessageScrollerItem>
+        )}
+
+        {messages.length === 0 && !chatLoading && (
+          <MessageScrollerItem messageId="empty-chat">
+            <div className="rounded-xl border border-dashed border-border-subtle px-4 py-12 text-center">
+              <p className="text-sm font-bold">Start a new conversation</p>
+              <p className="mt-2 text-xs text-text-muted">
+                Ask how much time you have today, or choose a quick prompt on the right.
+              </p>
+            </div>
+          </MessageScrollerItem>
+        )}
+      </MessageScrollerContent>
+    </MessageScrollerViewport>
+  </MessageScroller>
+  </MessageScrollerProvider>
+</div>
+
 
                 {chatError && (
                   <p role="alert" className="mt-3 text-xs text-status-red-text">
@@ -625,23 +666,27 @@ export default function AIHelperClient({
                   </p>
                 )}
 
-                <form onSubmit={sendMessage} className="mt-4 flex gap-2">
-                  <input
-                    value={input}
-                    onChange={(event) => setInput(event.target.value)}
-                    placeholder="Ask a study question or say how much time you have..."
-                    aria-label="Ask a study question"
-                    disabled={chatLoading}
-                    className="min-w-0 flex-1 rounded-lg border border-border-subtle bg-bg-surface px-4 py-3 text-xs text-text-primary outline-none transition placeholder:text-text-muted focus:border-accent-mint disabled:opacity-60"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!input.trim() || chatLoading}
-                    className="rounded-lg bg-accent-mint px-4 py-3 text-xs font-bold text-text-dark transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {chatLoading ? "Sending..." : "Send ↑"}
-                  </button>
-                </form>
+                <form onSubmit={sendMessage} className="mt-4">
+  <InputGroup className="min-h-11 border-border-subtle bg-bg-surface focus-within:border-accent-mint">
+    <InputGroupInput
+      value={input}
+      onChange={(event) => setInput(event.target.value)}
+      placeholder="Ask a study question or say how much time you have..."
+      aria-label="Ask a study question"
+      disabled={chatLoading}
+      className="min-w-0 text-xs text-text-primary placeholder:text-text-muted"
+    />
+    <InputGroupAddon align="inline-end">
+      <InputGroupButton
+        type="submit"
+        disabled={!input.trim() || chatLoading}
+        className="bg-accent-mint font-bold text-text-dark hover:brightness-105 disabled:opacity-40"
+      >
+        {chatLoading ? "Sending..." : "Send"}
+      </InputGroupButton>
+    </InputGroupAddon>
+  </InputGroup>
+</form>
 
                 <p className="mt-3 text-[10px] leading-5 text-text-muted">
                   AI can make mistakes. General-knowledge answers are not a substitute for checking your study materials.

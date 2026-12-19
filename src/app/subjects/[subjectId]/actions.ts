@@ -2,6 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { extractMaterialText } from "@/lib/ai/gemini";
+import {
+  extractOfficeXmlText,
+  truncateText,
+} from "@/lib/ai/materials";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_SIZE = 20 * 1024 * 1024;
@@ -17,7 +22,11 @@ const ALLOWED_TYPES = new Set([
 ]);
 
 export type UploadResult =
-  | { ok: true }
+  | {
+      ok: true;
+      processingStatus: "completed" | "failed";
+      message?: string;
+    }
   | { ok: false; error: string };
 
 export async function uploadSubjectMaterial(
@@ -96,19 +105,23 @@ export async function uploadSubjectMaterial(
     return { ok: false, error: "Upload failed. Please try again." };
   }
 
-  const { error: insertError } = await supabase.from("files").insert({
-    user_id: user.id,
-    subject_id: subjectId,
-    folder_id: folderId,
-    original_name: file.name.slice(0, 255),
-    storage_path: storagePath,
-    mime_type: file.type,
-    size_bytes: file.size,
-    processing_status: "pending",
-  });
+  const { data: fileRecord, error: insertError } = await supabase
+    .from("files")
+    .insert({
+      user_id: user.id,
+      subject_id: subjectId,
+      folder_id: folderId,
+      original_name: file.name.slice(0, 255),
+      storage_path: storagePath,
+      mime_type: file.type,
+      size_bytes: file.size,
+      processing_status: "processing",
+    })
+    .select("id")
+    .single();
 
-  if (insertError) {
-    console.error("uploadSubjectMaterial database:", insertError.message);
+  if (insertError || !fileRecord) {
+    console.error("uploadSubjectMaterial database:", insertError?.message);
 
     await supabase.storage
       .from("student-files")
@@ -117,8 +130,86 @@ export async function uploadSubjectMaterial(
     return { ok: false, error: "Could not save the file record." };
   }
 
+  try {
+    let extractedText = "";
+
+    if (file.type === "text/plain") {
+      extractedText = await file.text();
+    } else if (
+      file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+      file.type === "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    ) {
+      extractedText = await extractOfficeXmlText(
+        await file.arrayBuffer(),
+        file.type
+      );
+    } else {
+      extractedText = await extractMaterialText(
+        file.type,
+        await file.arrayBuffer()
+      );
+    }
+
+    extractedText = truncateText(extractedText.trim());
+
+    if (!extractedText) {
+      throw new Error("No readable text could be extracted from this file.");
+    }
+
+    const { error: updateError } = await supabase
+      .from("files")
+      .update({
+        extracted_text: extractedText,
+        processing_status: "completed",
+      })
+      .eq("id", fileRecord.id)
+      .eq("user_id", user.id);
+
+    if (updateError) {
+      throw new Error("Could not save the extracted text.");
+    }
+  } catch (error) {
+    console.error("Material processing failed:", error);
+
+    const { error: statusError } = await supabase
+      .from("files")
+      .update({ processing_status: "failed" })
+      .eq("id", fileRecord.id)
+      .eq("user_id", user.id);
+
+    if (statusError) {
+      console.error("Could not update processing status:", statusError.message);
+    }
+
+    revalidatePath("/subjects");
+    revalidatePath(`/subjects/${subjectId}`);
+
+    const knownError =
+      error instanceof Error &&
+      ["GeminiApiError", "GeminiConfigError"].includes(error.name);
+
+    const message =
+      error instanceof Error &&
+      (
+        knownError ||
+        error.message.includes("4 MB") ||
+        error.message.includes("No readable text")
+      )
+        ? error.message
+        : "The file was uploaded, but its text could not be extracted.";
+
+    return {
+      ok: true,
+      processingStatus: "failed",
+      message,
+    };
+  }
+
   revalidatePath("/subjects");
   revalidatePath(`/subjects/${subjectId}`);
 
-  return { ok: true };
+  return {
+    ok: true,
+    processingStatus: "completed",
+  };
 }

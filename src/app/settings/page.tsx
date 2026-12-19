@@ -1,9 +1,12 @@
+import AccountCard from "@/components/account-card";
+import AskAIButton from "@/components/ask-ai-button";
 import { LayoutDashboard, BookOpen, CalendarDays, Library, ChartNoAxesColumnIncreasing, Trophy, Sparkles, Settings } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import AccountActions from "./account-actions";
+import AppearanceToggle from "./appearance-toggle";
 
 const NAV_ITEMS = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -11,7 +14,6 @@ const NAV_ITEMS = [
   { label: "Calendar", href: "/calendar", icon: CalendarDays },
   { label: "Subjects", href: "/subjects", icon: Library },
   { label: "Progress", href: "/progress", icon: ChartNoAxesColumnIncreasing },
-  { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
   { label: "AI helper", href: "/ai-helper", icon: Sparkles },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
@@ -123,7 +125,7 @@ export default async function SettingsPage() {
           className="flex h-20 items-center gap-2 border-b border-border-subtle px-7 text-2xl font-black tracking-tight"
         >
           <span className="text-accent-mint">✳</span>
-          afterclass.
+          AfterClass
         </Link>
 
         <div className="px-5 pt-8">
@@ -155,13 +157,7 @@ export default async function SettingsPage() {
           </nav>
         </div>
 
-        <div className="mt-auto border-t border-border-subtle p-6">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-text-muted">
-            Personal workspace
-          </p>
-          <p className="truncate text-sm font-bold">{displayName}</p>
-          <p className="mt-1 text-xs text-text-muted">Your learning space</p>
-        </div>
+        <AccountCard />
       </aside>
 
       {/* Main area */}
@@ -172,12 +168,7 @@ export default async function SettingsPage() {
           </p>
 
           <div className="flex items-center gap-4">
-            <Link
-              href="/ai-helper"
-              className="rounded-lg border border-border-subtle bg-bg-olive px-4 py-2 text-xs font-bold text-accent-mint transition hover:border-accent-mint"
-            >
-              ✧ Ask AI
-            </Link>
+            <AskAIButton />
             <span className="hidden text-[10px] font-bold uppercase tracking-widest text-text-muted sm:block">
               {today}
             </span>
@@ -325,48 +316,25 @@ export default async function SettingsPage() {
             </article>
           </section>
 
-          {/* Connections and privacy */}
-          <section className="grid gap-5 lg:grid-cols-2">
+
+          <section className="grid gap-5">
             <article className={cardClass}>
-              <h2 className="text-base font-bold">Connections</h2>
-
-              <div className="mt-4 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold">Google Classroom / Calendar</p>
-                  <p className="mt-1 text-[10px] leading-5 text-text-muted">
-                    Connect your Google account to enable calendar and classroom features.
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-md border border-border-subtle px-3 py-2 text-[10px] font-bold text-text-muted">
-                  Not connected
-                </span>
+              <div className="mb-4">
+                <h2 className="text-base font-bold">Appearance</h2>
+                <p className="mt-1 text-xs text-text-muted">
+                  Choose how AfterClass should look.
+                </p>
               </div>
-
-              <p className="mt-4 border-t border-border-subtle pt-4 text-[10px] leading-5 text-text-muted">
-                Google integration is not available yet. You can continue using AfterClass without it.
-              </p>
+              <AppearanceToggle />
             </article>
-
+          </section>
+          <section className="grid gap-5">
             <article className={cardClass}>
-              <h2 className="text-base font-bold">Data and privacy</h2>
-
-              <div className="mt-4 border-b border-border-subtle pb-4">
-                <p className="text-xs font-bold">Export study data</p>
-                <p className="mt-1 text-[10px] leading-5 text-text-muted">
-                  Download a copy of your subjects, goals and study records.
-                </p>
-                <span className="mt-2 inline-block rounded-md border border-border-subtle px-3 py-1.5 text-[10px] font-bold text-text-muted">
-                  Coming soon
-                </span>
-              </div>
-
-              <div className="pt-4">
-                <p className="text-xs font-bold">Account actions</p>
-                <p className="mt-1 mb-4 text-[10px] leading-5 text-text-muted">
-                  Manage your account session or permanently remove your account.
-                </p>
-                <AccountActions />
-              </div>
+              <h2 className="text-base font-bold">Account actions</h2>
+              <p className="mt-2 mb-4 text-xs leading-5 text-text-muted">
+                Manage your account session or permanently remove your account.
+              </p>
+              <AccountActions />
             </article>
           </section>
         </main>

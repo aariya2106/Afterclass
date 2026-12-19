@@ -19,7 +19,7 @@ const SUBJECT_SWATCHES = ["#A9D9C5", "#B9A2E8", "#83CFE0", "#E9A783"];
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2>(1);
 
   // Step 1: Profile
   const [educationLevel, setEducationLevel] =
@@ -37,12 +37,6 @@ export default function OnboardingPage() {
     },
   ]);
 
-  // Step 3: Notes (optional)
-  const [skipNotes, setSkipNotes] = useState(true);
-
-  // Step 4: Deadlines (optional)
-  const [deadlineTitle, setDeadlineTitle] = useState("");
-  const [deadlineDate, setDeadlineDate] = useState("");
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -84,8 +78,7 @@ export default function OnboardingPage() {
     ]);
   }
 
-  async function handleFinishOnboarding(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleFinishOnboarding() {
     setErrorMessage(null);
 
     const supabase = createClient();
@@ -221,14 +214,13 @@ export default function OnboardingPage() {
       <div className="space-y-5">
         {/* Step Progress Indicator */}
         <div className="space-y-2">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-accent-lime">
-            {step === 1 && "STEP 1 OF 4 / PROFILE"}
-            {step === 2 && "STEP 2 OF 4 / SUBJECTS"}
-            {step === 3 && "STEP 3 OF 4 / NOTES"}
-            {step === 4 && "STEP 4 OF 4 / DEADLINES"}
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0F2E26]">
+            {step === 1 && "STEP 1 OF 2 / PROFILE"}
+            {step === 2 && "STEP 2 OF 2 / SUBJECTS"}
+
           </p>
-          <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
-            {[1, 2, 3, 4].map((bar) => (
+          <div className="grid grid-cols-2 gap-1.5 rounded-md border border-[#0E2E2A] p-1.5" aria-hidden="true">
+            {[1, 2].map((bar) => (
               <div
                 key={bar}
                 className={
@@ -244,16 +236,16 @@ export default function OnboardingPage() {
         {step === 1 && (
           <form onSubmit={handleStep1Submit} className="space-y-4">
             <div className="space-y-1">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-text-primary">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F2E26]">
                 Tell us about yourself
               </h2>
-              <p className="text-xs text-text-muted">
+              <p className="text-xs text-[#0F2E26]">
                 Start with the basics. You can adjust your setup later.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-text-primary">
+              <span className="block text-xs font-medium text-[#0F2E26]">
                 Education level
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -294,7 +286,7 @@ export default function OnboardingPage() {
                 placeholder="MM / DD / YYYY"
                 className="w-full rounded-md bg-bg-surface border border-[#527D72] px-3 py-2 text-xs sm:text-sm text-text-primary placeholder:text-text-muted/60 focus:outline-none focus:border-accent-lime"
               />
-              <p className="text-[11px] text-text-muted">
+              <p className="text-[11px] text-[#0F2E26]">
                 You must be at least 13. Your birth date is not shared.
               </p>
             </div>
@@ -332,10 +324,10 @@ export default function OnboardingPage() {
         {step === 2 && (
           <div className="space-y-4">
             <div className="space-y-1">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-text-primary">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F2E26]">
                 Add your subjects
               </h2>
-              <p className="text-xs text-text-muted">
+              <p className="text-xs text-[#0F2E26]">
                 Add subjects, rate your confidence, and set the grades you&apos;re
                 aiming for.
               </p>
@@ -345,12 +337,12 @@ export default function OnboardingPage() {
               {subjects.map((subj, idx) => (
                 <div
                   key={idx}
-                  className="rounded-lg bg-[#123B36] border border-[#47796E] p-3.5 space-y-3 shadow-sm"
+                  className="relative rounded-2xl border-2 border-[#082421] bg-[#1b635e] p-6 space-y-3 shadow-[4px_4px_0_0_#082421]"
                 >
                   <div className="space-y-1">
                     <label
                       htmlFor={`subject-name-${idx}`}
-                      className="block text-xs font-medium text-text-primary"
+                      className="block text-xs font-medium text-[#FFF6CA]"
                     >
                       Subject name
                     </label>
@@ -362,12 +354,12 @@ export default function OnboardingPage() {
                         updateSubject(idx, { name: e.target.value })
                       }
                       placeholder="Biology"
-                      className="w-full rounded-md bg-[#183F39] border border-[#527D72] px-3 py-1.5 text-xs sm:text-sm text-text-primary placeholder:text-text-muted/60 focus:outline-none focus:border-accent-lime"
+                      className="w-full rounded-md bg-[#183F39] border border-[#527D72] px-3 py-1.5 text-xs sm:text-sm text-[#FFF6CA] placeholder:text-[#FFF6CA] focus:outline-none focus:border-accent-lime"
                     />
                   </div>
 
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-text-primary">
+                    <span className="text-xs font-medium text-[#FFF6CA]">
                       Subject color
                     </span>
                     <div className="flex items-center gap-2">
@@ -380,7 +372,7 @@ export default function OnboardingPage() {
                           style={{ backgroundColor: hex }}
                           className={
                             subj.color === hex
-                              ? "w-5 h-5 rounded-sm ring-2 ring-text-primary cursor-pointer"
+                              ? "w-5 h-5 rounded-sm ring-2 ring-[#FFF6CA] cursor-pointer"
                               : "w-5 h-5 rounded-sm opacity-80 hover:opacity-100 cursor-pointer"
                           }
                         />
@@ -389,7 +381,7 @@ export default function OnboardingPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <span className="block text-xs font-medium text-text-primary">
+                    <span className="block text-xs font-medium text-[#FFF6CA]">
                       Strength
                     </span>
                     <div className="grid grid-cols-3 gap-1.5">
@@ -405,8 +397,8 @@ export default function OnboardingPage() {
                               }
                               className={
                                 selected
-                                  ? `py-1.5 px-2 rounded-md ${level === "Strong" ? "bg-[#B9F58C]" : level === "Mediocre" ? "bg-accent-lime" : "bg-status-red-text"} text-text-dark text-xs font-bold cursor-pointer`
-                                  : `py-1.5 px-2 rounded-md bg-bg-card border border-[#527D72] ${level === "Strong" ? "text-[#B9F58C]" : level === "Mediocre" ? "text-accent-lime" : "text-status-red-text"} text-xs font-medium hover:bg-bg-canvas cursor-pointer`
+                                  ? `py-1.5 px-2 rounded-xl border border-[#0E2E2A] ${level === "Strong" ? "bg-[#B9F58C]" : level === "Mediocre" ? "bg-[#FFF6CA]" : "bg-[#F4A6A6]"} text-[#0E2E2A] text-xs font-bold shadow-[3px_3px_0_#0E2E2A] cursor-pointer`
+                                  : `py-1.5 px-2 rounded-md ${level === "Strong" ? "bg-[#B9F58C]" : level === "Mediocre" ? "bg-[#FFF6CA]" : "bg-[#F4A6A6]"} border border-[#527D72] text-[#0E2E2A] text-xs font-medium hover:bg-bg-canvas cursor-pointer`
                               }
                             >
                               {level}
@@ -420,7 +412,7 @@ export default function OnboardingPage() {
                   <div className="space-y-1">
                     <label
                       htmlFor={`subject-goal-${idx}`}
-                      className="block text-xs font-medium text-text-primary"
+                      className="block text-xs font-medium text-[#FFF6CA]"
                     >
                       Goal percentage (optional)
                     </label>
@@ -435,9 +427,9 @@ export default function OnboardingPage() {
                           updateSubject(idx, { goalPercentage: e.target.value })
                         }
                         placeholder="80"
-                        className="w-full bg-transparent text-xs sm:text-sm text-text-primary placeholder:text-text-muted/60 focus:outline-none"
+                        className="w-full bg-transparent text-xs sm:text-sm text-[#FFF6CA] placeholder:text-[#FFF6CA] focus:outline-none"
                       />
-                      <span className="text-xs text-text-muted ml-2">%</span>
+                      <span className="text-xs text-[#FFF6CA] ml-2">%</span>
                     </div>
                   </div>
                 </div>
@@ -447,7 +439,7 @@ export default function OnboardingPage() {
             <button
               type="button"
               onClick={addSubject}
-              className="py-1.5 px-3 rounded-md bg-bg-surface border border-[#527D72] text-text-primary text-xs font-medium hover:bg-bg-canvas transition-colors cursor-pointer"
+              className="py-1.5 px-3 rounded-md bg-[#FFF6CA] border border-[#0E2E2A] text-[#0E2E2A] text-xs font-bold hover:bg-[#F3EAB9] transition-colors cursor-pointer"
             >
               + Add another subject
             </button>
@@ -455,116 +447,6 @@ export default function OnboardingPage() {
             <p className="text-[11px] text-text-muted">
               You can edit strengths and goals any time.
             </p>
-
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="py-2 px-4 rounded-md bg-bg-surface border border-[#527D72] text-text-primary text-xs sm:text-sm font-medium hover:bg-bg-canvas cursor-pointer"
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                onClick={() => setStep(3)}
-                className="py-2 px-5 rounded-md bg-accent-lime hover:bg-accent-lime-hover text-text-dark text-xs sm:text-sm font-bold transition-colors cursor-pointer"
-              >
-                Continue
-              </button>
-            </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-text-primary">
-                Upload notes (optional)
-              </h2>
-              <p className="text-xs text-text-muted">
-                You can skip this step and upload PDF, DOCX, PPTX, TXT, or image
-                files later.
-              </p>
-            </div>
-
-            <div className="rounded-lg bg-bg-surface border border-[#527D72] p-4 space-y-2">
-              <label className="flex items-center gap-2 text-xs text-text-primary cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={skipNotes}
-                  onChange={(e) => setSkipNotes(e.target.checked)}
-                  className="accent-[#C6F035]"
-                />
-                <span>Skip note uploads for now</span>
-              </label>
-              <p className="text-[11px] text-text-muted">
-                Supported formats: PDF, DOCX, PPTX, TXT, and images up to 20 MB.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="py-2 px-4 rounded-md bg-bg-surface border border-[#527D72] text-text-primary text-xs sm:text-sm font-medium hover:bg-bg-canvas cursor-pointer"
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                onClick={() => setStep(4)}
-                className="py-2 px-5 rounded-md bg-accent-lime hover:bg-accent-lime-hover text-text-dark text-xs sm:text-sm font-bold transition-colors cursor-pointer"
-              >
-                Continue
-              </button>
-            </div>
-          </div>
-        )}
-
-        {step === 4 && (
-          <form onSubmit={handleFinishOnboarding} className="space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-text-primary">
-                Add an upcoming deadline
-              </h2>
-              <p className="text-xs text-text-muted">
-                Optional—you can add or sync deadlines anytime on your dashboard.
-              </p>
-            </div>
-
-            <div className="space-y-1">
-              <label
-                htmlFor="deadline-title"
-                className="block text-xs font-medium text-text-primary"
-              >
-                Deadline title (optional)
-              </label>
-              <input
-                id="deadline-title"
-                type="text"
-                value={deadlineTitle}
-                onChange={(e) => setDeadlineTitle(e.target.value)}
-                placeholder="Cell respiration exam"
-                className="w-full rounded-md bg-bg-surface border border-[#527D72] px-3 py-2 text-xs sm:text-sm text-text-primary placeholder:text-text-muted/60 focus:outline-none focus:border-accent-lime"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label
-                htmlFor="deadline-date"
-                className="block text-xs font-medium text-text-primary"
-              >
-                Due date (optional)
-              </label>
-              <input
-                id="deadline-date"
-                type="date"
-                value={deadlineDate}
-                onChange={(e) => setDeadlineDate(e.target.value)}
-                className="w-full rounded-md bg-bg-surface border border-[#527D72] px-3 py-2 text-xs sm:text-sm text-text-primary focus:outline-none focus:border-accent-lime"
-              />
-            </div>
-
             {errorMessage && (
               <p className="text-xs text-status-red-text">{errorMessage}</p>
             )}
@@ -572,19 +454,20 @@ export default function OnboardingPage() {
             <div className="flex items-center gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => setStep(3)}
-                className="py-2 px-4 rounded-md bg-bg-surface border border-[#527D72] text-text-primary text-xs sm:text-sm font-medium hover:bg-bg-canvas cursor-pointer"
+                onClick={() => setStep(1)}
+                className="py-2 px-4 rounded-md bg-[#FFF6CA] border border-[#0E2E2A] text-[#0E2E2A] text-xs sm:text-sm font-bold hover:bg-[#F3EAB9] cursor-pointer"
               >
                 Back
               </button>
               <button
-                type="submit"
+                type="button"
+                onClick={handleFinishOnboarding}
                 className="py-2 px-5 rounded-md bg-accent-lime hover:bg-accent-lime-hover text-text-dark text-xs sm:text-sm font-bold transition-colors cursor-pointer"
               >
                 Go to dashboard
               </button>
             </div>
-          </form>
+          </div>
         )}
       </div>
     </AuthSplitShell>

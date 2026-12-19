@@ -1,4 +1,7 @@
 "use client";
+
+import { Button } from "@/components/ui/button";
+import AccountCard from "@/components/account-card";import AskAIButton from "@/components/ask-ai-button";
 import { LayoutDashboard, BookOpen, CalendarDays, Library, ChartNoAxesColumnIncreasing, Trophy, Sparkles, Settings } from "lucide-react";
 
 import Link from "next/link";
@@ -12,7 +15,6 @@ const NAV_ITEMS = [
   { label: "Calendar", href: "/calendar", icon: CalendarDays },
   { label: "Subjects", href: "/subjects", icon: Library },
   { label: "Progress", href: "/progress", icon: ChartNoAxesColumnIncreasing },
-  { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
   { label: "AI helper", href: "/ai-helper", icon: Sparkles },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
@@ -162,7 +164,7 @@ async function changeMonth(amount: number) {
           className="flex h-20 items-center border-b border-border-subtle px-7 text-2xl font-black tracking-tight"
         >
           <span className="text-accent-mint">{"\u2733"}</span>
-          <span className="ml-2">afterclass.</span>
+          <span className="ml-2">AfterClass</span>
         </Link>
 
         <div className="px-5 pt-8">
@@ -194,13 +196,7 @@ async function changeMonth(amount: number) {
           </nav>
         </div>
 
-        <div className="mt-auto border-t border-border-subtle p-6">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-text-muted">
-            Personal workspace
-          </p>
-          <p className="text-sm font-bold">Your schedule</p>
-          <p className="mt-1 text-xs text-text-muted">Make time for what matters.</p>
-        </div>
+        <AccountCard />
       </aside>
 
       <div className="min-w-0 flex-1">
@@ -212,21 +208,24 @@ async function changeMonth(amount: number) {
             <p className="mt-1 text-xs text-accent-mint">Calendar / Deadlines</p>
           </div>
 
-          <button
-            onClick={() => {
-              if (view === "Class") {
-                setShowForm(false);
-                setShowClassForm((value) => !value);
-              } else {
-                setShowClassForm(false);
-                setShowForm((value) => !value);
-              }
-              setFormError("");
-            }}
-            className="rounded-xl bg-accent-mint px-4 py-2.5 text-xs font-bold text-text-dark transition hover:bg-[#BDE8D7]"
-          >
-            {view === "Class" ? "+ Add class" : "+ Add deadline"}
-          </button>
+          <div className="flex items-center gap-3">
+            <AskAIButton />
+            <button
+              onClick={() => {
+                if (view === "Class") {
+                  setShowForm(false);
+                  setShowClassForm((value) => !value);
+                } else {
+                  setShowClassForm(false);
+                  setShowForm((value) => !value);
+                }
+                setFormError("");
+              }}
+              className="rounded-xl bg-accent-mint px-4 py-2.5 text-xs font-bold text-text-dark transition hover:bg-[#BDE8D7]"
+            >
+              {view === "Class" ? "+ Add class" : "+ Add deadline"}
+            </button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-[1320px] space-y-8 p-5 sm:p-8">
@@ -528,7 +527,7 @@ async function changeMonth(amount: number) {
                   })}
                 </div>
               ) : (
-                <>              <div className="grid grid-cols-7 gap-1 px-3 sm:px-5">
+                <>              <div className={`grid grid-cols-7 gap-1 px-3 sm:px-5 ${view === "Week" ? "hidden" : ""}`}>
                 {WEEKDAYS.map((day) => (
                   <div key={day} className="py-2 text-center text-[9px] font-bold tracking-wider text-text-muted">
                     {day}
@@ -536,7 +535,7 @@ async function changeMonth(amount: number) {
                 ))}
               </div>
 
-              <div className={`grid grid-cols-7 gap-1 px-3 pb-5 sm:px-5 ${view === "Week" ? "" : ""}`}>
+              <div className={`grid px-3 pb-5 sm:px-5 ${view === "Week" ? "grid-cols-1 gap-3" : "grid-cols-7 gap-1"}`}>
                 {calendarDays.map((day) => {
                   const key = day.dateKey;
                   const dayEvents = data.eventsByDay[key] ?? [];
@@ -552,17 +551,28 @@ async function changeMonth(amount: number) {
                         setFormError("");
                         router.push(`/calendar?view=${data.view}&m=${key.slice(0, 7)}&d=${key}`, { scroll: false });
                       }}
-                      className={`relative min-h-[72px] rounded-lg border p-2 text-left transition sm:min-h-[88px] ${
+                      className={`relative ${view === "Week" ? "min-h-[96px] rounded-xl p-4" : "min-h-[72px] rounded-lg p-2 sm:min-h-[88px]"} border text-left transition ${
                         selected
                           ? "border-accent-mint bg-accent-mint/10"
                           : "border-transparent bg-bg-surface hover:border-border-subtle"
                       } ${!day.inMonth && view === "Month" ? "opacity-40" : ""}`}
                     >
-                      <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] ${
-                        day.isToday ? "bg-accent-mint font-black text-text-dark" : "text-text-muted"
-                      }`}>
-                        {day.date.getDate()}
-                      </span>
+                      {view === "Week" ? (
+                        <div className="mb-3 flex items-center justify-between">
+                          <span className="text-xs font-black tracking-wider text-accent-mint">
+                            {day.date.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()} · {day.date.getDate()}
+                          </span>
+                          <span className="text-[10px] text-text-muted">
+                            {dayEvents.length} {dayEvents.length === 1 ? "event" : "events"}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] ${
+                          day.isToday ? "bg-accent-mint font-black text-text-dark" : "text-text-muted"
+                        }`}>
+                          {day.date.getDate()}
+                        </span>
+                      )}
 
                       <div className="mt-1 space-y-1">
                         {dayEvents.slice(0, 2).map((item) => (
@@ -687,24 +697,7 @@ async function changeMonth(amount: number) {
                 )}
               </section>
 
-              <section className="rounded-2xl border border-border-subtle bg-bg-card p-5 shadow-lg">
-                <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-accent-mint">
-                  Calendar connection
-                </p>
-                <h2 className="mt-1 text-lg font-bold">Google Calendar</h2>
-                <p className="mt-2 text-xs leading-5 text-text-muted">
-                  Connect your calendar to bring your external schedule into AfterClass.
-                </p>
-                <button
-                  disabled
-                  className="mt-4 w-full cursor-not-allowed rounded-lg border border-border-subtle bg-bg-surface px-4 py-2.5 text-xs font-bold text-text-muted"
-                >
-                  Coming soon
-                </button>
-                <p className="mt-2 text-[10px] text-text-muted">
-                  You can always add deadlines manually.
-                </p>
-              </section>
+
             </aside>
           </div>
         </main>

@@ -92,6 +92,62 @@ async function generateWithFallback(
   throw formatGeminiError(lastError);
 }
 
+export async function extractMaterialText(
+  mimeType: string,
+  buffer: ArrayBuffer
+): Promise<string> {
+  const supportedTypes = new Set([
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ]);
+
+  if (!supportedTypes.has(mimeType)) {
+    throw new Error("Unsupported file type for Gemini extraction.");
+  }
+
+  if (buffer.byteLength === 0 || buffer.byteLength > 4 * 1024 * 1024) {
+    throw new Error("PDFs and images must be 4 MB or smaller for automatic extraction.");
+  }
+
+  const { ai, model } = getGeminiClient();
+  const base64 = Buffer.from(buffer).toString("base64");
+
+  const response = await generateWithFallback(ai, model, {
+    contents: [{
+      role: "user",
+      parts: [
+        {
+          text: [
+            "Extract the readable educational content from this uploaded study material.",
+            "Preserve headings, paragraphs, lists, equations, and important labels.",
+            "For scanned pages, transcribe the visible text accurately.",
+            "Do not invent missing or unreadable content.",
+            "Return only the extracted content. If no readable content exists, return an empty response.",
+          ].join("\n"),
+        },
+        {
+          inlineData: {
+            mimeType,
+            data: base64,
+          },
+        },
+      ],
+    }],
+    config: {
+      temperature: 0.1,
+    },
+  });
+
+  const extracted = response.text?.trim() ?? "";
+
+  if (!extracted) {
+    throw new Error("No readable text could be extracted from this file.");
+  }
+
+  return extracted;
+}
 export type ChatHistoryTurn = {
   role: "user" | "assistant";
   content: string;

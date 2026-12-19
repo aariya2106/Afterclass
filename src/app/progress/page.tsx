@@ -1,3 +1,5 @@
+import AccountCard from "@/components/account-card";
+import AskAIButton from "@/components/ask-ai-button";
 import { LayoutDashboard, BookOpen, CalendarDays, Library, ChartNoAxesColumnIncreasing, Trophy, Sparkles, Settings } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -9,7 +11,6 @@ const NAV_ITEMS = [
   { label: "Calendar", href: "/calendar", icon: CalendarDays },
   { label: "Subjects", href: "/subjects", icon: Library },
   { label: "Progress", href: "/progress", icon: ChartNoAxesColumnIncreasing },
-  { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
   { label: "AI helper", href: "/ai-helper", icon: Sparkles },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
@@ -227,7 +228,7 @@ export default async function ProgressPage() {
           className="flex h-20 items-center border-b border-border-subtle px-7 text-2xl font-black tracking-tight"
         >
           <span className="text-accent-mint">{"\u2733"}</span>
-          <span className="ml-2">afterclass.</span>
+          <span className="ml-2">AfterClass</span>
         </Link>
 
         <div className="px-5 pt-8">
@@ -259,13 +260,7 @@ export default async function ProgressPage() {
           </nav>
         </div>
 
-        <div className="mt-auto border-t border-border-subtle p-6">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-text-muted">
-            Personal workspace
-          </p>
-          <p className="truncate text-sm font-bold">{displayName}</p>
-          <p className="mt-1 text-xs text-text-muted">Your learning space</p>
-        </div>
+        <AccountCard />
       </aside>
 
       <div className="min-w-0 flex-1">
@@ -279,13 +274,16 @@ export default async function ProgressPage() {
             </p>
           </div>
 
-          <span className="text-[10px] font-bold uppercase tracking-widest text-text-muted">
-            {today.toLocaleDateString("en-US", {
-              weekday: "short",
-              month: "short",
-              day: "numeric",
-            })}
-          </span>
+          <div className="flex items-center gap-4">
+            <AskAIButton />
+            <span className="hidden text-[10px] font-bold uppercase tracking-widest text-text-muted sm:block">
+              {today.toLocaleDateString("en-US", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+              })}
+            </span>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-[1320px] space-y-8 p-5 sm:p-8">
@@ -447,10 +445,10 @@ export default async function ProgressPage() {
                           {subject.strength && (
                             <span className={
                               subject.strength.toLowerCase() === "strong"
-                                ? "text-accent-mint"
+                                ? "text-[#397A4A]"
                                 : subject.strength.toLowerCase() === "mediocre"
                                   ? "text-accent-lime"
-                                  : "text-status-red-text"
+                                  : "text-[#A94442]"
                             }>
                               {subject.strength.charAt(0).toUpperCase() + subject.strength.slice(1)}
                             </span>

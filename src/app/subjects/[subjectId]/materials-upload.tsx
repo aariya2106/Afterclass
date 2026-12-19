@@ -43,7 +43,12 @@ export default function MaterialsUpload({
         return;
       }
 
-      setMessage("Material uploaded successfully.");
+      if (result.processingStatus === "failed") {
+        setMessage(result.message ?? "Material uploaded, but processing failed.");
+      } else {
+        setMessage("Material uploaded and processed successfully.");
+      }
+
       router.refresh();
     });
 
@@ -81,7 +86,7 @@ export default function MaterialsUpload({
         className="inline-flex items-center gap-2 rounded-lg bg-[#F3EAB9] px-4 py-2.5 text-xs font-bold text-[#243B32] shadow-sm transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isPending ? (
-          "Uploading..."
+          "Processing material..."
         ) : (
           <>
             <span className="text-base leading-none">+</span>

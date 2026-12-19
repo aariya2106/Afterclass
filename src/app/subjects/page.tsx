@@ -1,3 +1,5 @@
+import AccountCard from "@/components/account-card";
+import AskAIButton from "@/components/ask-ai-button";
 import { LayoutDashboard, BookOpen, CalendarDays, Library, ChartNoAxesColumnIncreasing, Trophy, Sparkles, Settings } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -11,7 +13,6 @@ const NAV_ITEMS = [
   { label: "Calendar", href: "/calendar", icon: CalendarDays },
   { label: "Subjects", href: "/subjects", icon: Library },
   { label: "Progress", href: "/progress", icon: ChartNoAxesColumnIncreasing },
-  { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
   { label: "AI helper", href: "/ai-helper", icon: Sparkles },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
@@ -144,8 +145,8 @@ export default async function SubjectsPage({
   };
 
   const strengthColor = (strength: string | null) => {
-    if (strength === "weak") return "text-status-red-text";
-    if (strength === "strong") return "text-[#B9F58C]";
+    if (strength === "weak") return "text-[#A94442]";
+    if (strength === "strong") return "text-[#397A4A]";
     return "text-accent-lime";
   };
 
@@ -157,7 +158,7 @@ export default async function SubjectsPage({
           className="flex h-20 items-center border-b border-border-subtle px-7 text-2xl font-black tracking-tight"
         >
           <span className="text-accent-mint">{"\u2733"}</span>
-          <span className="ml-2">afterclass.</span>
+          <span className="ml-2">AfterClass</span>
         </Link>
 
         <div className="px-5 pt-8">
@@ -189,13 +190,7 @@ export default async function SubjectsPage({
           </nav>
         </div>
 
-        <div className="mt-auto border-t border-border-subtle p-6">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-text-muted">
-            Personal workspace
-          </p>
-          <p className="truncate text-sm font-bold">{displayName}</p>
-          <p className="mt-1 text-xs text-text-muted">Your learning space</p>
-        </div>
+        <AccountCard />
       </aside>
 
       <main className="min-w-0 flex-1">
@@ -204,12 +199,7 @@ export default async function SubjectsPage({
             WORKSPACE <span className="mx-2">/</span>
             <span className="font-bold text-accent-mint">SUBJECTS</span>
           </div>
-          <Link
-            href="/study"
-            className="rounded-xl border border-border-subtle px-4 py-2 text-xs font-bold transition hover:border-accent-mint hover:text-accent-mint"
-          >
-            {"\u2727"} Ask AI
-          </Link>
+          <AskAIButton />
         </header>
 
         <div className="mx-auto w-full max-w-[1320px] space-y-8 p-5 sm:p-8">
@@ -374,7 +364,7 @@ export default async function SubjectsPage({
 
                     <div className="mt-4 flex items-center justify-between text-[11px] text-text-muted">
                       <span>{subjectReady} materials ready</span>
-                      <span>{subjectFiles.length - subjectReady} pending</span>
+                      <span>{subjectFiles.length} materials</span>
                     </div>
 
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-bg-surface">
@@ -420,7 +410,7 @@ export default async function SubjectsPage({
                 </p>
                 <h2 className="mt-1 text-xl font-bold">Recent materials</h2>
                 <p className="mt-1 text-xs text-text-muted">
-                  {totalFiles} total materials Â· {readyFiles} ready
+                  {totalFiles} total materials  -  {readyFiles} ready
                 </p>
               </div>
               <Link
@@ -453,21 +443,19 @@ export default async function SubjectsPage({
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-bg-surface text-lg text-accent-mint">
-                          â–¤
+                          {"\u25A4"}
                         </span>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold">
                             {file.original_name}
                           </p>
                           <p className="mt-1 text-[10px] text-text-muted">
-                            {subject?.name || "Unknown subject"} Â· {formatSize(Number(file.size_bytes))}
+                            {subject?.name || "Unknown subject"} {"\u00B7"} {formatSize(Number(file.size_bytes))}
                           </p>
                         </div>
                       </div>
 
-                      <span className={`rounded-md px-3 py-1.5 text-[10px] font-bold ${statusStyle}`}>
-                        {statusLabel(status)}
-                      </span>
+
                     </div>
                   );
                 })}

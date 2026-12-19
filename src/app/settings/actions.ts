@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
@@ -26,7 +26,7 @@ export async function deleteAccount() {
   if (authError || !user) redirect("/login");
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
 
   if (!supabaseUrl || !secretKey) {
     throw new Error("Account deletion is not configured on the server.");
